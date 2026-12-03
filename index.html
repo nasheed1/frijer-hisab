@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ফ্রিজের হিসাব — খাবার কতদিন ভালো থাকবে?</title>
+<style>
+  :root{
+    --bg:#f7f2e7; --card:#fffdf6; --brick:#9e3a2e; --brick-dark:#7e2c22;
+    --ink:#2b2118; --muted:#7a6a58; --line:#e5d9c3; --chip:#f3ead6;
+    --chip-on:#9e3a2e; --radius:12px;
+    --ok:#2e7d46; --warn:#a86a12; --bad:#b3261e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Hind Siliguri","Noto Sans Bengali","SolaimanLipi",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:14px 12px 22px;}
+  header{display:flex; align-items:center; gap:10px; padding:4px 2px 12px;}
+  header .logo{
+    width:40px; height:40px; flex:0 0 40px; border-radius:10px;
+    background:var(--brick); display:flex; align-items:center; justify-content:center;
+  }
+  header h1{font-size:22px; line-height:1.15; color:var(--brick-dark);}
+  header p{font-size:13px; color:var(--muted); margin-top:1px;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:12px; margin-bottom:10px;
+  }
+  .card h2{font-size:14px; color:var(--brick-dark); margin-bottom:8px; font-weight:700;}
+  .glabel{font-size:12.5px; font-weight:700; color:var(--muted); margin:10px 0 6px;}
+  .glabel:first-of-type{margin-top:0;}
+  .grid{display:grid; gap:7px; grid-template-columns:repeat(2,1fr);}
+  @media (min-width:700px){
+    .grid{grid-template-columns:repeat(4,1fr);}
+    header h1{font-size:26px;}
+  }
+  button.chip{
+    font:inherit; font-size:14px; line-height:1.25; cursor:pointer;
+    background:var(--chip); color:var(--ink);
+    border:1.5px solid transparent; border-radius:9px;
+    padding:8px 6px; text-align:center; min-height:40px;
+  }
+  button.chip small{display:block; font-size:11px; color:var(--muted); margin-top:1px;}
+  button.chip.on{background:var(--chip-on); color:#fff; border-color:var(--brick-dark);}
+  button.chip.on small{color:#f3d9d2;}
+  button.chip:active{transform:scale(.98);}
+  .daterow{display:flex; gap:7px; align-items:stretch; flex-wrap:wrap;}
+  input[type="date"]{
+    font:inherit; font-size:15px; color:var(--ink);
+    background:var(--chip); border:1.5px solid var(--line); border-radius:9px;
+    padding:7px 9px; min-height:40px; flex:1 1 170px;
+  }
+  button.qchip{
+    font:inherit; font-size:13.5px; cursor:pointer;
+    background:var(--card); color:var(--brick-dark);
+    border:1.5px solid var(--line); border-radius:9px; padding:7px 12px; min-height:40px;
+  }
+  button.qchip:active{transform:scale(.98);}
+  .hint{font-size:12px; color:var(--muted); margin-top:7px;}
+  .result{
+    background:var(--brick); color:#fff; border-radius:var(--radius);
+    padding:14px; margin-bottom:10px;
+  }
+  .result .cap{font-size:13px; opacity:.85;}
+  .result .foodname{font-size:19px; font-weight:800; line-height:1.25; margin:2px 0 4px;}
+  .zone{padding:10px 0 2px; border-top:1px solid rgba(255,255,255,.35); margin-top:10px;}
+  .zone:first-of-type{border-top:none; margin-top:2px; padding-top:4px;}
+  .zone .zlabel{font-size:12.5px; opacity:.85; font-weight:700; letter-spacing:.2px;}
+  .zone .zdate{font-size:24px; font-weight:800; line-height:1.25; margin:1px 0;}
+  .zone .zstat{font-size:14px; line-height:1.45;}
+  .pill{
+    display:inline-block; font-size:12.5px; font-weight:700; line-height:1.3;
+    border-radius:20px; padding:2px 10px; margin-left:6px; vertical-align:2px;
+    background:#fff; color:var(--ink);
+  }
+  .pill.ok{color:var(--ok);} .pill.warn{color:var(--warn);} .pill.bad{color:var(--bad);}
+  .result .note{
+    margin-top:11px; padding-top:9px; border-top:1px solid rgba(255,255,255,.35);
+    font-size:13px; line-height:1.6; opacity:.95;
+  }
+  table.alltab{width:100%; border-collapse:collapse; font-size:13px;}
+  table.alltab th, table.alltab td{padding:5px 4px; text-align:left; border-bottom:1px solid var(--line); line-height:1.35;}
+  table.alltab th{color:var(--brick-dark); font-size:12.5px;}
+  table.alltab td.d, table.alltab th.d{text-align:right; white-space:nowrap;}
+  table.alltab tr:last-child td{border-bottom:none;}
+  table.alltab tr.catrow td{font-weight:700; color:var(--muted); font-size:12.5px; padding-top:9px; border-bottom:none;}
+  footer{font-size:12px; color:var(--muted); text-align:center; padding:2px 8px 0; line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <rect x="6" y="2.5" width="12" height="19" rx="2" fill="#f7f2e7"/>
+        <path d="M6 9.5h12" stroke="#9e3a2e" stroke-width="1.7"/>
+        <path d="M8.8 5.6v1.7M8.8 12.4v3" stroke="#9e3a2e" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M14.6 13.4l1.7 1.7M16.3 13.4l-1.7 1.7M15.45 12.6v3.4" stroke="#9e3a2e" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>ফ্রিজের হিসাব</h1>
+      <p>খাবারটা বাছুন, যেদিন রেখেছেন দিন — কত তারিখ পর্যন্ত নিরাপদ, জানিয়ে দেবে</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>১. কোন খাবারটা রেখেছেন?</h2>
+    <div id="foodGroups"></div>
+  </div>
+
+  <div class="card">
+    <h2>২. কবে ফ্রিজে / ডিপে রেখেছেন?</h2>
+    <div class="daterow">
+      <input type="date" id="dateIn" aria-label="রাখার তারিখ">
+      <button type="button" class="qchip" data-q="0">আজ</button>
+      <button type="button" class="qchip" data-q="1">গতকাল</button>
+      <button type="button" class="qchip" data-q="2">২ দিন আগে</button>
+      <button type="button" class="qchip" data-q="7">৭ দিন আগে</button>
+    </div>
+    <div class="hint">একই তারিখ ধরে ফ্রিজ আর ডিপ ফ্রিজ — দুটোরই নিরাপদ সীমা নিচে দেখানো হয়েছে।</div>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <div class="card">
+    <h2>সব খাবারের নিরাপদ সীমা এক নজরে</h2>
+    <table class="alltab" id="allTab"></table>
+  </div>
+
+  <footer>
+    সময়সীমাগুলো USDA / FoodSafety.gov-এর খাদ্য-নিরাপত্তা নির্দেশিকার রক্ষণশীল (কম দিকের) মান — এগুলো "নিরাপদ সীমা", গ্যারান্টি নয়। ফ্রিজের তাপমাত্রা ৪°সে বা তার কম এবং ডিপ ফ্রিজের −১৮°সে ধরে হিসাব করা হয়েছে।<br>
+    মেয়াদ বাকি থাকলেও খাবারে দুর্গন্ধ, বদরং বা অস্বাভাবিক ভাব দেখলে খাবেন না — ফেলে দিন। সন্দেহ হলে ফেলে দেওয়াই নিরাপদ।
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Data basis: USDA / FoodSafety.gov Cold Storage Chart (conservative ends of
+   the published ranges). Fridge at <=4°C, freezer at -18°C.
+   fd = fridge days, fm = freezer months (null = freezing not advisable).
+   Bangladeshi items are mapped to the standard USDA categories — see
+   SOURCES.md next to this file for the per-category basis. */
+var CATS = [
+  { id:"fish", name:"মাছ ও মাংস" },
+  { id:"cooked", name:"রান্না খাবার" },
+  { id:"spice", name:"মসলা ও অন্যান্য" },
+  { id:"dairy", name:"দুগ্ধ ও ডিম" },
+  { id:"frozen", name:"ফ্রোজেন ও বেকারি" }
+];
+var FOODS = [
+  /* মাছ ও মাংস — USDA: fresh fish 1–2 d; fatty fish freezer 2–3 mo, lean 6–8 mo;
+     poultry 1–2 d / 9 mo (pieces); beef 3–5 d / 6–12 mo; ground meat 1–2 d / 3–4 mo */
+  { id:"ilish",   cat:"fish", name:"কাঁচা ইলিশ", sub:"তৈলাক্ত মাছ", fd:2, fm:2 },
+  { id:"fish",    cat:"fish", name:"কাঁচা মাছ", sub:"ইলিশ ছাড়া অন্য মাছ", fd:2, fm:6 },
+  { id:"chicken", cat:"fish", name:"কাঁচা মুরগি", sub:"আস্ত বা কাটা", fd:2, fm:9 },
+  { id:"beef",    cat:"fish", name:"কাঁচা গরু / খাসির মাংস", sub:"টুকরো মাংস", fd:3, fm:6 },
+  { id:"keema",   cat:"fish", name:"কিমা মাংস", sub:"গরু / খাসি / মুরগির কিমা", fd:1, fm:3 },
+  /* রান্না খাবার — USDA leftovers: 3–4 d fridge; cooked meat/fish freezer 2–3 mo;
+     cooked rice freezer up to 6 mo; soups/stews freezer 2–3 mo */
+  { id:"fishcurry", cat:"cooked", name:"রান্না মাছের তরকারি", fd:3, fm:2 },
+  { id:"meatcurry", cat:"cooked", name:"রান্না মাংসের তরকারি", fd:3, fm:2 },
+  { id:"rice",      cat:"cooked", name:"রান্না ভাত", fd:3, fm:6 },
+  { id:"dal",       cat:"cooked", name:"রান্না ডাল", fd:3, fm:3 },
+  { id:"bhorta",    cat:"cooked", name:"ভর্তা", sub:"আলু / বেগুন / শুটকি ভর্তা", fd:2, fm:null,
+    fzNote:"ডিপে রাখলে গুণগত মান ও স্বাদ নষ্ট হয়ে যায়" },
+  /* মসলা ও অন্যান্য — ginger-garlic paste: widely published 1 week fridge / 3 mo freezer;
+     homemade tomato puree ~ opened sauce 5–7 d / 3 mo; fried onions 1 week fridge / 3 mo freezer;
+     cut fruit 2 d, freezing ruins texture */
+  { id:"bata",    cat:"spice", name:"বাটা মসলা", sub:"আদা / রসুন বাটা", fd:7, fm:3 },
+  { id:"beresta", cat:"spice", name:"বেরেস্তা", sub:"ভাজা পেঁয়াজ, বাতাসরোধী পাত্রে", fd:7, fm:3 },
+  { id:"puree",   cat:"spice", name:"টমেটো পিউরি", sub:"বাসায় তৈরি", fd:5, fm:3 },
+  { id:"katafol", cat:"spice", name:"কাটা ফল", sub:"তরমুজ, পেঁপে, আনারস ইত্যাদি", fd:2, fm:null,
+    fzNote:"ডিপে রাখলে ফল নরম হয়ে স্বাদ নষ্ট হয়ে যায়" },
+  /* দুগ্ধ ও ডিম — milk: ~5 d after opening / 3 mo freezer; eggs in shell 3–5 weeks,
+     never freeze in shell; yogurt 1–2 weeks / 1–2 mo */
+  { id:"milk", cat:"dairy", name:"দুধ", sub:"খোলা প্যাকেট / বোতল", fd:5, fm:3 },
+  { id:"egg",  cat:"dairy", name:"ডিম", sub:"খোসাসহ", fd:21, fm:null,
+    fzNote:"খোসাসহ ডিম ডিপে রাখা যায় না — খোসা ফেটে যায়" },
+  { id:"doi",  cat:"dairy", name:"দই", sub:"টক / মিষ্টি দই", fd:7, fm:1 },
+  /* ফ্রোজেন ও বেকারি — homemade frozen snacks ~3 mo freezer; blanched veg 10–12 mo;
+     cooked flatbread 3 mo freezer */
+  { id:"somuca", cat:"frozen", name:"কাঁচা সমুচা / সিঙ্গারা", sub:"বাসায় বানিয়ে ফ্রোজেন করা", fd:2, fm:3 },
+  { id:"sobji",  cat:"frozen", name:"ভাপানো সবজি", sub:"ব্লাঞ্চ করে রাখা", fd:3, fm:10 },
+  { id:"ruti",   cat:"frozen", name:"রুটি / পরোটা", sub:"রান্না করা", fd:3, fm:3 }
+];
+
+var state = { food:"ilish", date:null };
+var BN = "০১২৩৪৫৬৭৮৯";
+function bnNum(n){ return String(n).replace(/[0-9]/g, function(d){ return BN[+d]; }); }
+var MONTHS = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+function fmtDate(d){
+  return bnNum(d.getDate()) + " " + MONTHS[d.getMonth()] + " " + bnNum(d.getFullYear());
+}
+function startOfDay(d){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return x; }
+function today(){ return startOfDay(new Date()); }
+function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function addMonths(d, n){
+  var x = new Date(d); var day = x.getDate();
+  x.setMonth(x.getMonth() + n);
+  if (x.getDate() < day) x.setDate(0); /* clamp month-end */
+  return x;
+}
+function isoOf(d){
+  function p(v){ return (v<10?"0":"")+v; }
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
+function findFood(){
+  for (var i=0;i<FOODS.length;i++) if (FOODS[i].id===state.food) return FOODS[i];
+  return FOODS[0];
+}
+function statusOf(expiry){
+  var diff = Math.round((startOfDay(expiry) - today()) / 86400000);
+  if (diff < 0)  return { cls:"bad",  txt:"মেয়াদ শেষ — ফেলে দিন", pill:"মেয়াদ শেষ" };
+  if (diff === 0) return { cls:"warn", txt:"আজই শেষ দিন — আজকেই খেয়ে ফেলুন", pill:"আজই শেষ" };
+  if (diff <= 2) return { cls:"warn", txt:"আর মাত্র " + bnNum(diff) + " দিন বাকি", pill:"আর " + bnNum(diff) + " দিন" };
+  return { cls:"ok", txt:"আর " + bnNum(diff) + " দিন বাকি", pill:"আর " + bnNum(diff) + " দিন" };
+}
+function zoneHTML(label, stored, durDays, durMonths, f){
+  if (durDays === null && durMonths === null){
+    return '<div class="zone"><div class="zlabel">'+label+'</div>'+
+           '<div class="zdate" style="font-size:19px">রাখা যায় না</div>'+
+           '<div class="zstat">'+(f.fzNote || "ডিপ ফ্রিজে রাখা ঠিক নয়")+'</div></div>';
+  }
+  var expiry = durMonths !== null && durMonths !== undefined ? addMonths(stored, durMonths) : addDays(stored, durDays);
+  var s = statusOf(expiry);
+  return '<div class="zone"><div class="zlabel">'+label+'</div>'+
+         '<div class="zdate">'+fmtDate(expiry)+' পর্যন্ত'+
+         '<span class="pill '+s.cls+'">'+s.pill+'</span></div>'+
+         '<div class="zstat">'+s.txt+'</div></div>';
+}
+function durText(f){
+  var fr = bnNum(f.fd) + " দিন";
+  var fz = f.fm === null ? "যায় না" : (f.fm >= 12 ? bnNum(Math.round(f.fm/12)) + " বছর" : bnNum(f.fm) + " মাস");
+  return { fr:fr, fz:fz };
+}
+function render(){
+  /* food chips grouped by category */
+  var gh = "";
+  CATS.forEach(function(c){
+    gh += '<div class="glabel">'+c.name+'</div><div class="grid">';
+    FOODS.forEach(function(f){
+      if (f.cat !== c.id) return;
+      gh += '<button type="button" class="chip'+(f.id===state.food?" on":"")+'" data-f="'+f.id+'">'+f.name+
+            (f.sub?'<small>'+f.sub+'</small>':"")+'</button>';
+    });
+    gh += '</div>';
+  });
+  document.getElementById("foodGroups").innerHTML = gh;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function(b){
+    b.onclick = function(){ state.food = b.getAttribute("data-f"); render(); };
+  });
+  /* result */
+  var f = findFood();
+  var stored = state.date ? startOfDay(state.date) : today();
+  var html = '<div class="cap">রেখেছেন: '+fmtDate(stored)+'</div>'+
+             '<div class="foodname">'+f.name+'</div>'+
+             zoneHTML("সাধারণ ফ্রিজে নিরাপদ", stored, f.fd, null, f) +
+             zoneHTML("ডিপ ফ্রিজে নিরাপদ", stored, null, f.fm, f) +
+             '<div class="note">এটি নির্দেশিকা অনুযায়ী নিরাপদ সীমা — মেয়াদ থাকলেও গন্ধ, রং বা স্বাদে অস্বাভাবিক কিছু টের পেলে খাবেন না।</div>';
+  document.getElementById("result").innerHTML = html;
+  /* all-items table */
+  var th = '<tr><th>খাবার</th><th class="d">ফ্রিজে</th><th class="d">ডিপ ফ্রিজে</th></tr>';
+  CATS.forEach(function(c){
+    th += '<tr class="catrow"><td colspan="3">'+c.name+'</td></tr>';
+    FOODS.forEach(function(f){
+      if (f.cat !== c.id) return;
+      var d = durText(f);
+      th += '<tr><td>'+f.name+'</td><td class="d">'+d.fr+'</td><td class="d">'+d.fz+'</td></tr>';
+    });
+  });
+  document.getElementById("allTab").innerHTML = th;
+}
+
+/* date wiring */
+var dateIn = document.getElementById("dateIn");
+state.date = today();
+dateIn.value = isoOf(state.date);
+dateIn.max = isoOf(today());
+dateIn.addEventListener("change", function(){
+  if (dateIn.value){
+    var p = dateIn.value.split("-");
+    state.date = new Date(+p[0], +p[1]-1, +p[2]);
+  } else state.date = today();
+  render();
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function(b){
+  b.onclick = function(){
+    state.date = addDays(today(), -(+b.getAttribute("data-q")));
+    dateIn.value = isoOf(state.date);
+    render();
+  };
+});
+/* test hooks: ?f=<foodId>&d=<yyyy-mm-dd> */
+(function(){
+  var m = /[?&]f=([a-z]+)/.exec(location.search); if (m) state.food = m[1];
+  var n = /[?&]d=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
+  if (n){ state.date = new Date(+n[1], +n[2]-1, +n[3]); dateIn.value = isoOf(state.date); }
+})();
+render();
+</script>
+</body>
+</html>
